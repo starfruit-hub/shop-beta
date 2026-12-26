@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>星果科技 - 3C 商品展示與上架</title>
+    <!-- 網頁圖示與加入手機主畫面圖示 (Favicon / Apple Touch Icon) -->
+    <link id="favicon-link" rel="icon" href="./logo.jpg">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="./logo.jpg">
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <!-- 引入 Lucide Icons 圖示庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 引入 heic2any 套件：支援 iPhone HEIC/HEIF 照片自動轉 JPEG -->
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+    <!-- 引入 Inter 與繁體中文字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f5f7fa;
+            background-image:
+                radial-gradient(at 10% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 50%),
+                radial-gradient(at 90% 5%, rgba(14, 165, 233, 0.06) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(15, 23, 42, 0.03) 0px, transparent 50%);
+            background-attachment: fixed;
+            letter-spacing: 0.01em;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+        html.dark body {
+            background-color: #05070c;
+            background-image:
+                radial-gradient(at 15% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 42%),
+                radial-gradient(at 85% 5%, rgba(37, 99, 235, 0.1) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(15, 23, 42, 0.4) 0px, transparent 55%);
+            color: #f1f5f9;
+        }
+        /* 精品科技配色：淺色模式 (明亮冰河藍白) vs 深色模式 (黑曜石鈦灰) */
+        .text-brand { color: #1d4ed8; }
+        html.dark .text-brand { color: #60a5fa; }
+        .bg-brand { background-color: #2563eb; }
+        html.dark .bg-brand { background-color: #2563eb; }
+        .bg-brand-light { background-color: #eff6ff; }
+        html.dark .bg-brand-light { background-color: rgba(30, 41, 59, 0.75); }
+        .border-brand { border-color: #2563eb; }
+        html.dark .border-brand { border-color: #60a5fa; }
+        .hover-bg-brand:hover { background-color: #1d4ed8; }
+        html.dark .hover-bg-brand:hover { background-color: #1d4ed8; }
+
+        /* 隱藏捲軸但保持可滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* iPhone Safe Area 安全邊距適配 */
+        .safe-header {
+            padding-left: max(0.875rem, env(safe-area-inset-left));
+            padding-right: max(0.875rem, env(safe-area-inset-right));
+        }
+
+        /* 精品級玻璃擬態卡片質感 */
+        .card-surface {
+            background-color: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(15, 23, 42, 0.065);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+        html.dark .card-surface {
+            background-color: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
+        }
+        html.dark .hero-banner {
+            background: linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #172554 100%);
+        }
+        .hero-grid {
+            background-image: linear-gradient(to right, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        html.dark .hero-grid {
+            background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 antialiased pb-24 md:pb-14">
+
+    <!-- 頂部導覽列（淺色：純白毛玻璃 / 深色：黑曜石毛玻璃，對比鮮明） -->
+    <header class="bg-white/95 dark:bg-[#05070c]/95 backdrop-blur-2xl text-slate-900 dark:text-white sticky top-0 z-40 shadow-[0_4px_20px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.4)] border-b border-slate-200/80 dark:border-white/10 transition-colors duration-300">
+        <div class="max-w-6xl mx-auto safe-header h-14 sm:h-16 flex items-center justify-between gap-2">
+            <!-- 左側：返回 + Logo + 品牌名稱 -->
+            <div class="flex items-center space-x-2 min-w-0 shrink-0">
+                <!-- 返回列表按鈕 (僅在內頁顯示) -->
+                <button id="btn-back-to-list" onclick="goToHome()" class="hidden p-1.5 -ml-1 hover:bg-slate-100 dark:hover:bg-white/20 rounded-full transition-colors flex items-center gap-0.5 text-sm font-medium shrink-0">
+                    <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    <span class="hidden sm:inline">返回賣場</span>
+                </button>
+                <div class="flex items-center space-x-2 cursor-pointer shrink-0" onclick="goToHome()">
+                    <img id="site-logo-img" src="./logo.jpg" alt="星果科技 Logo" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain bg-white p-0.5 shadow-sm border border-slate-200/80 dark:border-transparent shrink-0" onerror="this.classList.add('hidden'); document.getElementById('site-logo-icon').classList.remove('hidden');">
+                    <i id="site-logo-icon" data-lucide="smartphone" class="hidden w-6 h-6 sm:w-7 sm:h-7 text-blue-600 dark:text-sky-300 shrink-0"></i>
+                    <span class="font-bold text-base sm:text-xl tracking-wide whitespace-nowrap">星果科技</span>
+                </div>
+            </div>
+
+            <!-- 右側操作區（防遮擋、不擠壓） -->
+            <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
+                <!-- 首頁右上角：購買流程 / 常見問題 快速導覽 -->
+                <nav id="home-header-nav" class="flex items-center gap-1 sm:gap-1.5">
+                    <button onclick="scrollToSection('section-process')" class="px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 dark:text-white/90 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/15 transition-colors whitespace-nowrap">
+                        購買流程
+                    </button>
+                    <button onclick="scrollToSection('section-faq')" class="px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 dark:text-white/90 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/15 transition-colors whitespace-nowrap">
+                        常見問題
+                    </button>
+                </nav>
+
+                <!-- 內頁模式：編輯 / 買家預覽切換按鈕 -->
+                <div id="detail-mode-toggle" class="hidden items-center gap-0.5 sm:gap-1 bg-slate-100 dark:bg-white/15 p-0.5 sm:p-1 rounded-full shrink-0 border border-slate-200/80 dark:border-white/10">
+                    <button id="btn-mode-edit" onclick="toggleMode('edit')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-500 text-white shadow-sm transition-all flex items-center gap-1 whitespace-nowrap">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                        <span class="hidden sm:inline">編輯/上架</span>
+                        <span class="sm:hidden">編輯</span>
+                    </button>
+                    <button id="btn-mode-view" onclick="toggleMode('view')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10 transition-all flex items-center gap-1 whitespace-nowrap">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                        <span class="hidden sm:inline">買家預覽</span>
+                        <span class="sm:hidden">預覽</span>
+                    </button>
+                </div>
+
+                <!-- 黑白（深色/淺色）模式切換按鈕 -->
+                <button id="btn-theme-toggle" onclick="toggleTheme()" title="切換深色 / 淺色模式" class="p-1.5 sm:p-2 rounded-full bg-slate-100 dark:bg-white/15 hover:bg-slate-200 dark:hover:bg-white/25 text-slate-700 dark:text-white transition-all shrink-0 flex items-center justify-center">
+                    <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden text-amber-300"></i>
+                    <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 text-blue-600"></i>
+                </button>
+
+                <!-- 重新整理按鈕（方便手機「加入主畫面」後一鍵更新最新商品） -->
+                <button id="btn-refresh-data" onclick="refreshLatestData()" title="重新整理最新商品" class="p-1.5 sm:p-2 rounded-full bg-slate-100 dark:bg-white/15 hover:bg-slate-200 dark:hover:bg-white/25 text-slate-700 dark:text-white transition-all shrink-0 flex items-center justify-center">
+                    <i id="refresh-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="view-home" class="max-w-6xl mx-auto px-3 sm:px-4 mt-5 sm:mt-6 space-y-6">
+        <!-- 賣場橫幅 / 品牌 Hero 區 -->
+        <div class="hero-banner relative overflow-hidden rounded-3xl p-6 sm:p-10 text-slate-900 dark:text-white shadow-lg dark:shadow-2xl border border-blue-200/70 dark:border-white/10 transition-colors duration-300">
+            <div class="hero-grid absolute inset-0 pointer-events-none"></div>
+            <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-blue-400/20 dark:bg-blue-500/20 blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-12 -bottom-16 w-56 h-56 rounded-full bg-sky-300/25 dark:bg-sky-400/15 blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div class="space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-600/10 dark:bg-white/10 backdrop-blur-md text-[11px] sm:text-xs font-semibold text-blue-700 dark:text-sky-200 border border-blue-200/80 dark:border-white/15">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
+                        星果科技嚴選認證・實機拍攝現貨
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-slate-900 dark:text-white">嚴選 3C 精品現貨</h1>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300/90 max-w-xl leading-relaxed">手機・平板・手錶・電腦 — 每台皆通過多項專業軟硬體檢測，透明公開電池健康度、系統版本與實機細節。</p>
+                </div>
+                <div class="flex flex-col sm:items-end gap-2 shrink-0">
+                    <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white/85 dark:bg-white/[0.08] backdrop-blur-xl px-5 py-3 rounded-2xl border border-blue-200/80 dark:border-white/15 shadow-sm dark:shadow-inner flex items-baseline gap-2">
+                        <span>目前在庫</span>
+                        <span id="product-count" class="font-bold text-blue-600 dark:text-sky-300 tabular-nums text-xl sm:text-2xl leading-none">0</span>
+                        <span>件商品</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 商品分類篩選按鈕 -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-tabs">
+            <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-brand text-white shadow-sm whitespace-nowrap transition-colors">全部</button>
+            <button onclick="setCategoryFilter('phone')" data-cat="phone" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors">手機</button>
+            <button onclick="setCategoryFilter('tablet')" data-cat="tablet" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors">平板</button>
+            <button onclick="setCategoryFilter('watch')" data-cat="watch" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors">手錶</button>
+            <button onclick="setCategoryFilter('laptop')" data-cat="laptop" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors">電腦</button>
+            <button onclick="setCategoryFilter('other')" data-cat="other" class="cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors">其他配件</button>
+            <button id="cat-tab-unlisted" onclick="setCategoryFilter('unlisted')" data-cat="unlisted" class="hidden cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-300 dark:border-amber-700 whitespace-nowrap transition-colors">未上架</button>
+        </div>
+
+        <!-- 搜尋與排序工具列 -->
+        <div class="card-surface rounded-2xl p-3 flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-input" oninput="renderProductGrid()" placeholder="搜尋型號、容量、顏色 (例如：iPhone 15、256G)..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand">
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">排序：</span>
+                <select id="sort-select" onchange="renderProductGrid()" class="text-sm border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand">
+                    <option value="default">預設 / 最新上架</option>
+                    <option value="price-asc">價格：低到高</option>
+                    <option value="price-desc">價格：高到低</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 商品卡片網格 (手機2格、平板3格、電腦4格) -->
+        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- 商品卡片由 JavaScript 動態生成 -->
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 購買流程區塊 -->
+        <!-- ========================================== -->
+        <section id="section-process" class="card-surface rounded-2xl p-5 sm:p-6 mt-8 scroll-mt-20">
+            <div class="text-center mb-6">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">購買流程</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">簡單 4 步驟，安心入手您的嚴選 3C 現貨</p>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 text-center border border-slate-100 dark:border-slate-700/80">
+                    <div class="w-10 h-10 mx-auto mb-2.5 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shadow-sm">1</div>
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm mb-1">瀏覽挑選商品</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">查看商品實拍圖、電池健康度、外觀等級與保固資訊。</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 text-center border border-slate-100 dark:border-slate-700/80">
+                    <div class="w-10 h-10 mx-auto mb-2.5 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shadow-sm">2</div>
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm mb-1">LINE 聯繫確認</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">點擊商品內頁按鈕聯繫官方客服，確認現貨與預約保留。</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 text-center border border-slate-100 dark:border-slate-700/80">
+                    <div class="w-10 h-10 mx-auto mb-2.5 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shadow-sm">3</div>
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm mb-1">面交驗機 / 寄送</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">支援高雄面交現場驗機，或匯款後宅配 / 超商安心寄送。</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 text-center border border-slate-100 dark:border-slate-700/80">
+                    <div class="w-10 h-10 mx-auto mb-2.5 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shadow-sm">4</div>
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm mb-1">安心售後保固</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">享有店家保固與原廠保固支援，有任何問題隨時聯繫我們。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 常見問題 (FAQ) 區塊 -->
+        <!-- ========================================== -->
+        <section id="section-faq" class="card-surface rounded-2xl p-5 sm:p-6 scroll-mt-20">
+            <div class="text-center mb-5">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">常見問題</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">購買現貨前常見的疑問都在這裡</p>
+            </div>
+            <div class="space-y-2.5 max-w-3xl mx-auto">
+                <details class="group bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+                    <summary class="flex items-center justify-between cursor-pointer p-4 text-sm font-semibold text-slate-800 dark:text-slate-100 list-none">
+                        <span>Q1. 網站上的商品都是實機拍攝與現貨嗎？</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-4 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/70 pt-3">
+                        是的！上架的每台二手機皆為實機拍攝，並如實標示電池健康度、外觀狀況與配件內容。由於現貨流動較快，購買前建議先點擊 LINE 官方客服確認是否仍在架上。
+                    </div>
+                </details>
+                <details class="group bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+                    <summary class="flex items-center justify-between cursor-pointer p-4 text-sm font-semibold text-slate-800 dark:text-slate-100 list-none">
+                        <span>Q2. 請問有提供保固嗎？保固範圍為何？</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-4 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/70 pt-3">
+                        全新品依原廠規定享有原廠保固；二手品依商品頁面標示提供「原廠剩餘保固」或「星果科技店家保固」（非人為損壞、泡水或自行拆修）。
+                    </div>
+                </details>
+                <details class="group bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+                    <summary class="flex items-center justify-between cursor-pointer p-4 text-sm font-semibold text-slate-800 dark:text-slate-100 list-none">
+                        <span>Q3. 可以面交驗機嗎？外縣市如何購買？</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-4 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/70 pt-3">
+                        高雄地區歡迎預約面交，現場檢查外觀、螢幕、相機、Face ID 與通話等功能確認無誤後再交易。外縣市買家提供錄影驗機確認，並可選擇宅配或超商取貨寄送。
+                    </div>
+                </details>
+                <details class="group bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+                    <summary class="flex items-center justify-between cursor-pointer p-4 text-sm font-semibold text-slate-800 dark:text-slate-100 list-none">
+                        <span>Q4. 二手機的功能與安全性都有檢測過嗎？</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-4 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/70 pt-3">
+                        所有二手商品上架前皆已完成多項軟硬體檢測（包含螢幕顯示、觸控、生物辨識、鏡頭、麥克風、喇叭、充電與網路功能），並確認無帳號鎖定，請放心購買。
+                    </div>
+                </details>
+            </div>
+        </section>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 視圖二：商品詳細內頁 (編輯與買家預覽) -->
+    <!-- ========================================== -->
+    <div id="view-detail" class="hidden">
+        <!-- 編輯模式提示橫幅 (簡潔版，按鈕已統一集中至底部) -->
+        <div id="edit-banner" class="bg-sky-50/90 dark:bg-sky-950/60 border-b border-sky-200/80 dark:border-sky-800/60 text-sky-900 dark:text-sky-200 text-xs sm:text-sm py-2.5 px-4 text-center backdrop-blur-sm">
+            目前為 <strong>編輯模式</strong>：點擊圖片框即可上傳照片（高畫質自動壓縮），設定完成後請滑到頁面<strong>最下方</strong>點擊儲存。
+        </div>
+
+        <!-- 主內容區 -->
+        <main class="max-w-6xl mx-auto px-2 sm:px-4 mt-4 space-y-4">
+            <!-- 區塊一：商品主視覺與基本資訊 -->
+            <section class="card-surface rounded-2xl p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
+                <!-- 左側：商品圖片展示與上傳區 -->
+                <div class="md:col-span-5 space-y-3">
+                    <div class="relative aspect-square w-full bg-slate-50 dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 group shadow-inner">
+                        <img id="main-image" onclick="openMainImageLightbox()" src="https://placehold.co/600x600/f1f5f9/64748b?text=請上傳商品主圖" alt="商品主圖" class="w-full h-full object-contain bg-white dark:bg-slate-900 cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]">
+
+                        <!-- 放大檢視提示徽章 (預覽模式顯示) -->
+                        <div class="view-only hidden pointer-events-none absolute bottom-3 right-3 bg-slate-900/65 text-white text-[11px] px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-sm opacity-80 group-hover:opacity-100 transition-opacity">
+                            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            <span>點擊放大</span>
+                        </div>
+
+                        <!-- 左右切換圖片按鈕 -->
+                        <button id="btn-prev-img" onclick="changeMainImage(-1)" class="hidden absolute left-2 top-1/2 -translate-y-1/2 bg-slate-900/50 hover:bg-slate-900/80 text-white p-1.5 rounded-full transition-colors" title="上一張">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <button id="btn-next-img" onclick="changeMainImage(1)" class="hidden absolute right-2 top-1/2 -translate-y-1/2 bg-slate-900/50 hover:bg-slate-900/80 text-white p-1.5 rounded-full transition-colors" title="下一張">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+
+                        <button id="btn-delete-current-img" onclick="deleteCurrentImage()" class="edit-only absolute top-3 right-3 bg-slate-900/60 hover:bg-rose-600 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hidden" title="移除這張圖片">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1" id="thumbnail-list">
+                        <label class="edit-only flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 border-2 border-dashed border-brand/40 hover:border-brand bg-brand-light/60 dark:bg-slate-800/70 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-colors text-brand">
+                            <i data-lucide="camera" class="w-5 h-5 mb-1"></i>
+                            <span class="text-[10px] font-medium">新增圖片</span>
+                            <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden" onchange="handleMainImagesUpload(event)">
+                        </label>
+                    </div>
+                    <p class="edit-only text-xs text-slate-500 dark:text-slate-400">建議上傳正面、背面、四個邊角與螢幕亮起畫面，最多可新增 8 張。</p>
+                </div>
+
+                <!-- 右側：商品標題、價格、快速機況摘要 -->
+                <div class="md:col-span-7 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                                <span class="bg-brand text-white text-xs font-bold px-2.5 py-0.5 rounded-md shadow-sm">嚴選認證</span>
+                                <!-- 編輯模式：選擇分類 -->
+                                <select id="input-category" onchange="saveCurrentProductField('category', this.value)" class="edit-input text-xs font-semibold border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all">
+                                    <option value="phone">手機</option>
+                                    <option value="tablet">平板</option>
+                                    <option value="watch">手錶</option>
+                                    <option value="laptop">電腦</option>
+                                    <option value="other">其他配件</option>
+                                </select>
+                                <span id="view-category" class="view-only hidden text-xs font-medium px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"></span>
+
+                                <!-- 編輯模式：選擇全新或二手 -->
+                                <select id="input-condition-type" onchange="handleConditionTypeChange(this.value)" class="edit-input text-xs font-semibold border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all">
+                                    <option value="used">二手品</option>
+                                    <option value="new">全新品</option>
+                                </select>
+                                <!-- 預覽模式：統一只顯示一個狀態標籤（依全新/二手變色） -->
+                                <span id="view-condition-badge" class="view-only hidden text-xs font-bold px-2.5 py-0.5 rounded-md text-white shadow-sm"></span>
+
+                                <!-- 編輯模式：選擇商品庫存/上架狀態 -->
+                                <select id="input-stock-status" onchange="handleStockStatusChange(this.value)" class="edit-input text-xs font-semibold border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all">
+                                    <option value="active">上架中</option>
+                                    <option value="sold">已售完</option>
+                                    <option value="unlisted">未上架（僅後台可見）</option>
+                                </select>
+                                <!-- 預覽模式：已售完 / 未上架 狀態徽章 -->
+                                <span id="view-stock-badge" class="view-only hidden text-xs font-bold px-2.5 py-0.5 rounded-md text-white shadow-sm"></span>
+                            </div>
+
+                            <textarea id="input-title" rows="2" oninput="saveCurrentProductField('title', this.value)" class="edit-input w-full text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl p-2.5 resize-none focus:outline-none transition-all" placeholder="輸入商品標題"></textarea>
+                            <h1 id="view-title" class="view-only hidden text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white leading-snug"></h1>
+                        </div>
+
+                        <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/80 flex items-baseline space-x-2">
+                            <span class="text-brand text-lg font-medium">NT$</span>
+                            <input type="number" id="input-price" oninput="saveCurrentProductField('price', this.value)" class="edit-input text-3xl sm:text-4xl font-bold text-brand bg-transparent border-b-2 border-dashed border-brand/40 focus:border-brand w-44 focus:outline-none transition-colors">
+                            <span id="view-price" class="view-only hidden text-3xl sm:text-4xl font-bold text-brand"></span>
+                        </div>
+
+                        <!-- 快速機況摘要 (3格：電池健康度 / 外觀等級 / 保固狀態) -->
+                        <div class="grid grid-cols-3 gap-2.5 pt-1">
+                            <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/80 text-center">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">電池健康度</div>
+                                <input type="text" id="input-battery" oninput="saveCurrentProductField('battery', this.value)" class="edit-input w-full text-center font-bold text-slate-800 dark:text-white bg-white/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg py-1 focus:border-brand focus:outline-none text-sm transition-all">
+                                <div id="view-battery" class="view-only hidden font-bold text-slate-800 dark:text-white text-sm"></div>
+                            </div>
+                            <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/80 text-center">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">外觀等級</div>
+                                <input type="text" id="input-cosmetic" oninput="saveCurrentProductField('cosmetic', this.value)" class="edit-input w-full text-center font-bold text-slate-800 dark:text-white bg-white/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg py-1 focus:border-brand focus:outline-none text-sm transition-all">
+                                <div id="view-cosmetic" class="view-only hidden font-bold text-slate-800 dark:text-white text-sm"></div>
+                            </div>
+                            <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/80 text-center">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">保固狀態</div>
+                                <input type="text" id="input-warranty" oninput="saveCurrentProductField('warranty', this.value)" class="edit-input w-full text-center font-bold text-slate-800 dark:text-white bg-white/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg py-1 focus:border-brand focus:outline-none text-sm transition-all">
+                                <div id="view-warranty" class="view-only hidden font-bold text-slate-800 dark:text-white text-sm"></div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 pt-2 text-sm">
+                            <div class="flex items-center">
+                                <span class="w-20 text-slate-500 dark:text-slate-400 flex-shrink-0">儲存容量</span>
+                                <input type="text" id="input-storage" oninput="saveCurrentProductField('storage', this.value)" class="edit-input border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-800 dark:text-white rounded-xl px-3.5 py-1.5 w-36 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand font-medium transition-all">
+                                <span id="view-storage" class="view-only hidden border border-brand text-brand bg-brand-light px-4 py-1.5 rounded-xl font-medium"></span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-20 text-slate-500 dark:text-slate-400 flex-shrink-0">顏色外觀</span>
+                                <input type="text" id="input-color" oninput="saveCurrentProductField('color', this.value)" class="edit-input border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-800 dark:text-white rounded-xl px-3.5 py-1.5 w-44 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand font-medium transition-all">
+                                <span id="view-color" class="view-only hidden border border-brand text-brand bg-brand-light px-4 py-1.5 rounded-xl font-medium"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LINE 官方客服按鈕 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <a id="btn-line-cta" href="https://lin.ee/Xk518X4" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white font-semibold rounded-xl transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 text-base">
+                            <i data-lucide="message-circle" class="w-5 h-5"></i>
+                            <span id="btn-line-cta-text">聯繫 LINE 官方客服</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 區塊二：商品規格與機況檢核表 -->
+            <section class="card-surface rounded-2xl p-4 md:p-6">
+                <h2 class="bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-lg px-4 py-3 rounded-xl mb-4">商品規格與詳細機況</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 px-2 text-sm">
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">品牌 / 型號</span>
+                        <input type="text" id="spec-model" oninput="saveCurrentProductField('model', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-model" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">系統版本</span>
+                        <input type="text" id="spec-os" oninput="saveCurrentProductField('osVersion', this.value)" placeholder="例如：iOS 18.2 / Android 15" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-os" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">螢幕狀況</span>
+                        <input type="text" id="spec-screen" oninput="saveCurrentProductField('screen', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-screen" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">邊框 / 背蓋</span>
+                        <input type="text" id="spec-body" oninput="saveCurrentProductField('body', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-body" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">功能檢測</span>
+                        <input type="text" id="spec-func" oninput="saveCurrentProductField('func', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-func" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">附贈配件</span>
+                        <input type="text" id="spec-acc" oninput="saveCurrentProductField('acc', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-acc" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-28 text-slate-500 dark:text-slate-400 flex-shrink-0">出貨地點</span>
+                        <input type="text" id="spec-location" oninput="saveCurrentProductField('location', this.value)" class="edit-input flex-1 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:border-brand focus:outline-none px-2.5 py-1.5 transition-all">
+                        <span id="view-spec-location" class="view-only hidden flex-1 text-slate-800 dark:text-slate-100"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 區塊三：商品詳情與機況實拍說明 -->
+            <section class="card-surface rounded-2xl p-4 md:p-6">
+                <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 px-4 py-3 rounded-xl mb-4">
+                    <h2 class="text-slate-900 dark:text-white font-semibold text-lg">商品詳情與機況實拍</h2>
+
+                    <label class="edit-only cursor-pointer bg-brand hover-bg-brand text-white text-xs sm:text-sm px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                        上傳機況細節圖
+                        <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden" onchange="handleDetailImagesUpload(event)">
+                    </label>
+                </div>
+
+                <div class="mb-6">
+                    <textarea id="input-description" rows="6" oninput="saveCurrentProductField('description', this.value)" class="edit-input w-full bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all" placeholder="請詳細描述商品使用狀況、購買來源、交易方式等..."></textarea>
+                    <div id="view-description" class="view-only hidden text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-line px-2"></div>
+                </div>
+
+                <div id="detail-images-container" class="space-y-6"></div>
+
+                <!-- 編輯模式底部：儲存、刪除與返回按鈕統一集中區 -->
+                <div class="edit-only mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button onclick="saveAndPreview()" class="w-full sm:w-auto px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        儲存並返回首頁
+                    </button>
+                    <button id="btn-quick-sold" onclick="toggleQuickSoldStatus()" class="w-full sm:w-auto px-6 py-3 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 font-semibold rounded-xl transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="tag" class="w-4 h-4"></i>
+                        <span id="btn-quick-sold-text">標記為已售完</span>
+                    </button>
+                    <button onclick="deleteCurrentProduct()" class="w-full sm:w-auto px-6 py-3 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 font-semibold rounded-xl transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        刪除編輯中的商品
+                    </button>
+                    <button onclick="goToHome()" class="w-full sm:w-auto px-6 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium rounded-xl transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        返回賣場首頁
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 圖片放大燈箱 Modal (類似蝦皮點擊放大檢視) -->
+    <div id="image-lightbox" class="hidden fixed inset-0 z-[60] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 transition-opacity" onclick="closeLightbox()">
+        <!-- 關閉按鈕 -->
+        <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors" title="關閉 (ESC)">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+
+        <!-- 左右切換按鈕 -->
+        <button id="lightbox-prev" onclick="event.stopPropagation(); navigateLightbox(-1)" class="hidden absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white transition-colors" title="上一張">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <button id="lightbox-next" onclick="event.stopPropagation(); navigateLightbox(1)" class="hidden absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white transition-colors" title="下一張">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+
+        <!-- 放大圖片與說明 -->
+        <div class="relative max-w-5xl max-h-[88vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="放大預覽" class="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl">
+            <div class="flex items-center gap-3 text-white/90 text-xs sm:text-sm">
+                <span id="lightbox-counter" class="bg-white/15 px-3 py-1 rounded-full font-medium">1 / 1</span>
+                <span id="lightbox-caption" class="hidden max-w-xl text-center"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾版權宣告與條款連結 -->
+    <footer class="max-w-6xl mx-auto px-4 mt-12 pt-6 border-t border-slate-200 dark:border-slate-800 text-center space-y-2.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <p>© 2026 星果科技手機現貨系統. All rights reserved.</p>
+        <div class="flex items-center justify-center gap-3">
+            <button onclick="openLegalModal('terms')" class="hover:text-brand dark:hover:text-sky-400 transition-colors underline-offset-4 hover:underline">服務條款</button>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <button onclick="openLegalModal('privacy')" class="hover:text-brand dark:hover:text-sky-400 transition-colors underline-offset-4 hover:underline">隱私權政策</button>
+        </div>
+    </footer>
+
+    <!-- 服務條款 / 隱私權政策 彈窗 -->
+    <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeLegalModal()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                <h3 id="legal-modal-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">服務條款</h3>
+                <button onclick="closeLegalModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors" title="關閉">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="legal-modal-body" class="p-5 overflow-y-auto text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-4">
+                <!-- 內容由 JavaScript 動態生成 -->
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-end">
+                <button onclick="closeLegalModal()" class="px-5 py-2 rounded-xl bg-brand hover-bg-brand text-white text-xs sm:text-sm font-medium transition-colors">
+                    我瞭解了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右下角隱藏式管理選單（於「隱私權政策」第 4 點連續點擊 3 下解鎖顯示） -->
+    <div id="admin-floating-container" class="hidden fixed bottom-5 right-5 z-50 flex flex-col items-end space-y-2">
+        <div id="admin-menu-panel" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 w-48 flex flex-col space-y-1">
+            <button onclick="addNewProduct()" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 transition-colors">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+                上架新商品
+            </button>
+            <button id="btn-admin-edit-current" onclick="editCurrentFromAdminMenu()" class="w-full text-left px-3 py-2 text-sm font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-xl flex items-center gap-2 transition-colors">
+                <i data-lucide="edit-3" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+                編輯現有商品
+            </button>
+            <button onclick="exportDataJson()" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 transition-colors">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                匯出資料檔
+            </button>
+        </div>
+        <button onclick="toggleAdminMenu()" title="賣場管理" class="w-11 h-11 rounded-full bg-slate-900/80 dark:bg-sky-600/90 hover:bg-slate-900 dark:hover:bg-sky-500 text-white shadow-lg flex items-center justify-center transition-all">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- 底部提示訊息框 -->
+    <div id="toast-message" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900/95 text-white px-6 py-3 rounded-full shadow-lg text-sm font-medium z-50 transition-all duration-300 opacity-0 pointer-events-none">
+        訊息提示
+    </div>
+
+    <!-- 進入網頁時的測試版警語大彈窗（必須按下 OK 才能繼續使用） -->
+    <div id="test-notice-modal" class="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-center animate-in fade-in zoom-in duration-300">
+            <div class="bg-gradient-to-br from-amber-500 to-orange-600 p-6 text-white">
+                <div class="w-16 h-16 mx-auto rounded-full bg-white/20 flex items-center justify-center mb-3 shadow-inner">
+                    <i data-lucide="alert-triangle" class="w-9 h-9 text-white"></i>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold tracking-wide">系統測試中・重要提醒</h2>
+            </div>
+            <div class="p-6 sm:p-7 space-y-5">
+                <div class="space-y-2.5 text-slate-700 dark:text-slate-200">
+                    <p class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
+                        目前本網站僅為測試專用！
+                    </p>
+                    <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                        頁面中的商品價格、庫存與機況皆為測試示意，<span class="font-semibold text-amber-600 dark:text-amber-400">詳細估價、實際報價與現貨狀況</span>請直接詢問官方客服人員。
+                    </p>
+                </div>
+                <div class="space-y-2.5 pt-1">
+                    <button onclick="closeTestNoticeModal()" class="w-full py-3.5 px-6 rounded-2xl bg-brand hover-bg-brand text-white font-bold text-base shadow-lg hover:shadow-xl transition-all active:scale-[0.98]">
+                        OK，我瞭解了
+                    </button>
+                    <a href="https://lin.ee/Xk518X4" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-6 rounded-2xl bg-[#06C755]/10 hover:bg-[#06C755]/20 text-[#059643] dark:text-[#4ade80] font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        立即詢問 LINE 官方客服
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CATEGORY_MAP = {
+            phone: '手機',
+            tablet: '平板',
+            watch: '手錶',
+            laptop: '電腦',
+            other: '其他配件'
+        };
+
+        // 預設多筆商品資料
+        let products = [
+            {
+                id: 1,
+                category: "phone",
+                conditionType: "used",
+                title: "【免運保固】Apple iPhone 15 Pro 256G 原色鈦金屬 台灣公司貨 電池96%",
+                price: 28500,
+                battery: "96%",
+                cosmetic: "95新 (無傷)",
+                warranty: "過保 (店保3個月)",
+                storage: "256GB",
+                color: "原色鈦金屬",
+                model: "Apple iPhone 15 Pro",
+                osVersion: "iOS 18.2",
+                screen: "無刮傷、無烙印、觸控正常",
+                body: "邊框無撞傷，僅充電孔旁細微使用痕跡",
+                func: "Face ID、相機、喇叭、通話皆正常",
+                acc: "原廠盒裝、全新Type-C充電線、贈保護殼",
+                location: "高雄市前鎮區 (可面交)",
+                description: "【機況詳細說明】\n1. 台灣原廠公司貨，一手自用機，因換新機故售出。\n2. 購買當天即貼上鋼化玻璃貼與裝防摔殼，螢幕完全無刮傷。\n3. 電池健康度目前為 96%，日常使用一天沒問題。",
+                mainImages: [
+                    "https://placehold.co/600x600/e2e8f0/475569?text=iPhone+15+Pro+原色",
+                    "https://placehold.co/600x600/cbd5e1/334155?text=背面鏡頭實拍"
+                ],
+                detailBlocks: [
+                    { id: 101, image: "https://placehold.co/800x500/f1f5f9/64748b?text=機況實拍：螢幕與電池健康度", caption: "螢幕實拍與電池健康度截圖，無任何亮點或烙印。" }
+                ]
+            },
+            {
+                id: 2,
+                category: "phone",
+                conditionType: "used",
+                title: "【極新保固內】iPhone 14 Pro Max 128G 深紫色 原廠盒裝 電池100%",
+                price: 24900,
+                battery: "100%",
+                cosmetic: "99新 (如新)",
+                warranty: "原廠保固至2027/03",
+                storage: "128GB",
+                color: "深紫色",
+                model: "Apple iPhone 14 Pro Max",
+                osVersion: "iOS 18.1",
+                screen: "完美無瑕",
+                body: "四邊無任何磕碰刮傷",
+                func: "全功能測試正常",
+                acc: "原廠盒裝、充電線、退卡針",
+                location: "高雄市左營區",
+                description: "備用機極少使用，外觀跟新的一樣，電池健康度 100%，歡迎面交驗機！",
+                mainImages: [
+                    "https://placehold.co/600x600/ede9fe/5b21b6?text=iPhone+14+Pro+Max+深紫"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 3,
+                category: "phone",
+                conditionType: "used",
+                title: "Samsung S24 Ultra 256G 鈦灰 台灣公司貨 附S Pen",
+                price: 26800,
+                battery: "94%",
+                cosmetic: "92新 (微痕)",
+                warranty: "過保 (店保1個月)",
+                storage: "256GB",
+                color: "鈦灰",
+                model: "Samsung Galaxy S24 Ultra",
+                osVersion: "Android 15 (One UI 7)",
+                screen: "無烙印、觸控靈敏",
+                body: "角落有極細微使用痕跡",
+                func: "S Pen、100倍變焦皆正常",
+                acc: "原廠盒裝、退卡針、透明殼",
+                location: "高雄市苓雅區",
+                description: "演唱會神機，變焦拍照超清楚，因換機故售出。",
+                mainImages: [
+                    "https://placehold.co/600x600/f1f5f9/334155?text=Samsung+S24+Ultra+鈦灰"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 4,
+                category: "phone",
+                conditionType: "new",
+                title: "Apple iPhone 15 128G 藍色 全新台灣公司貨 原廠保固一年",
+                price: 21500,
+                battery: "100%",
+                cosmetic: "全新未拆",
+                warranty: "開通後一年保固",
+                storage: "128GB",
+                color: "藍色",
+                model: "Apple iPhone 15",
+                osVersion: "iOS 18.2",
+                screen: "全新未拆封",
+                body: "全新未拆封",
+                func: "全新未拆封",
+                acc: "原廠完整盒裝",
+                location: "高雄市三民區",
+                description: "全新未拆封台灣公司貨，開通後享有原廠一年保固！",
+                mainImages: [
+                    "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=85"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 5,
+                category: "tablet",
+                conditionType: "used",
+                stockStatus: "active",
+                title: "【極新公司貨】Apple iPad Air 11吋 M2 128G Wi-Fi 星光色 電池99%",
+                price: 16800,
+                battery: "99%",
+                cosmetic: "98新 (無傷)",
+                warranty: "原廠保固內",
+                storage: "128GB",
+                color: "星光色",
+                model: "Apple iPad Air (M2)",
+                osVersion: "iPadOS 18.2",
+                screen: "無刮傷、已貼類紙膜",
+                body: "四邊完美無磕碰",
+                func: "Touch ID、相機、四揚聲器皆正常",
+                acc: "原廠盒裝、原廠充電線與充電頭",
+                location: "高雄市前鎮區",
+                description: "買來主要用於上課做筆記，極少使用且全程裝保護殼，電池健康度 99%，歡迎面交驗機！",
+                mainImages: [
+                    "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=800&q=85"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 6,
+                category: "watch",
+                conditionType: "used",
+                stockStatus: "active",
+                title: "【旗艦運動錶】Apple Watch Ultra 2 49mm 鈦金屬原色 海洋錶帶 電池98%",
+                price: 19900,
+                battery: "98%",
+                cosmetic: "96新 (極新)",
+                warranty: "原廠保固至2027/01",
+                storage: "64GB",
+                color: "鈦金屬原色",
+                model: "Apple Watch Ultra 2",
+                osVersion: "watchOS 11.2",
+                screen: "藍寶石水晶鏡面無刮傷",
+                body: "鈦金屬錶殼無明顯痕跡",
+                func: "心率、血氧、GPS、動作按鈕皆正常",
+                acc: "原廠盒裝、磁吸快充線、原廠錶帶",
+                location: "高雄市左營區",
+                description: "一手自用極新，電力續航超強，附完整原廠盒裝與配件。",
+                mainImages: [
+                    "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=800&q=85"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 7,
+                category: "laptop",
+                conditionType: "used",
+                stockStatus: "active",
+                title: "【輕薄高效】Apple MacBook Air 13吋 M3 16G/256G 午夜色 循環18次",
+                price: 29800,
+                battery: "100% (循環18次)",
+                cosmetic: "99新 (如新)",
+                warranty: "原廠保固內",
+                storage: "16GB / 256GB SSD",
+                color: "午夜色",
+                model: "MacBook Air 13 (M3)",
+                osVersion: "macOS Sequoia 15.2",
+                screen: "無亮點、無脱膜",
+                body: "無撞傷、鍵盤無打油",
+                func: "Touch ID、鍵盤、觸控板、連接埠全正常",
+                acc: "原廠盒裝、MagSafe 3 充電線、原廠充電頭",
+                location: "高雄市鼓山區",
+                description: "備用文書機極少帶出門，電池循環僅 18 次，健康度 100%，歡迎高雄面交現場檢查！",
+                mainImages: [
+                    "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=85"
+                ],
+                detailBlocks: []
+            },
+            {
+                id: 8,
+                category: "other",
+                conditionType: "new",
+                stockStatus: "active",
+                title: "【全新未拆】Apple AirPods Pro 2 (USB-C) 台灣公司貨 原廠保固一年",
+                price: 5990,
+                battery: "100%",
+                cosmetic: "全新未拆",
+                warranty: "開通後一年保固",
+                storage: "MagSafe 充電盒 (USB-C)",
+                color: "白色",
+                model: "Apple AirPods Pro (第2代)",
+                osVersion: "原廠最新韌體",
+                screen: "全新未拆封",
+                body: "全新未拆封",
+                func: "主動式降噪、通透模式、尋找功能",
+                acc: "原廠完整盒裝、多尺寸耳塞、Type-C 充電線",
+                location: "高雄市三民區",
+                description: "全新未拆封台灣原廠公司貨，可現場核對序號並支援面交或寄送。",
+                mainImages: [
+                    "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=800&q=85"
+                ],
+                detailBlocks: []
+            }
+        ];
+
+        // 狀態變數
+        let currentProductId = null;
+        let draftProduct = null;
+        let currentMode = 'view';
+        let currentCategory = 'all';
+        let activeImageIndex = 0;
+
+        // 初始化頁面
+        window.onload = async function() {
+            initTheme();
+            try {
+                const res = await fetch('./data.json?t=' + Date.now(), { cache: 'no-store' });
+                if (res.ok) {
+                    const loadedData = await res.json();
+                    if (Array.isArray(loadedData) && loadedData.length > 0) {
+                        products = loadedData;
+                    }
+                }
+            } catch (err) {
+                // 本地預覽或尚未上傳 data.json 時維持預設範例資料
+            }
+            safeCreateIcons();
+            renderProductGrid();
+        };
+
+        // 手動一鍵重新整理最新商品資料（免刪除桌面書籤）
+        async function refreshLatestData() {
+            const icon = document.getElementById('refresh-icon');
+            if (icon) icon.classList.add('animate-spin');
+            try {
+                const res = await fetch('./data.json?t=' + Date.now(), { cache: 'no-store' });
+                if (res.ok) {
+                    const loadedData = await res.json();
+                    if (Array.isArray(loadedData) && loadedData.length > 0) {
+                        products = loadedData;
+                    }
+                }
+                renderProductGrid();
+                showMessage('已同步最新商品資料！');
+            } catch (err) {
+                showMessage('目前無法連線取得 data.json，維持現有資料。');
+            } finally {
+                if (icon) setTimeout(() => icon.classList.remove('animate-spin'), 400);
+            }
+        }
+
+        // 更新右下角「編輯現有商品」按鈕文字（在內頁顯示「編輯目前商品」）
+        function updateAdminEditCurrentBtn() {
+            const btn = document.getElementById('btn-admin-edit-current');
+            if (!btn) return;
+            if (currentProductId !== null) {
+                btn.innerHTML = `<i data-lucide="edit-3" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>編輯目前商品`;
+            } else {
+                btn.innerHTML = `<i data-lucide="edit-3" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>編輯現有商品`;
+            }
+            safeCreateIcons();
+        }
+
+        // 從右下角齒輪選單一鍵進入「編輯目前商品」
+        function editCurrentFromAdminMenu() {
+            const menu = document.getElementById('admin-menu-panel');
+            if (menu) menu.classList.add('hidden');
+            if (currentProductId !== null) {
+                toggleMode('edit');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showMessage('請先點選要修改的商品卡片進入內頁，再點齒輪即可編輯！');
+            }
+        }
+
+        // 深色 / 淺色（黑白）模式初始化與切換
+        function initTheme() {
+            const saved = localStorage.getItem('starfruit-theme');
+            const isDark = saved === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeIcons(isDark);
+        }
+
+        // 安全呼叫 Lucide Icons，避免圖示庫尚未載入時報錯
+        function safeCreateIcons() {
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                lucide.createIcons();
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('starfruit-theme', isDark ? 'dark' : 'light');
+            updateThemeIcons(isDark);
+            showMessage(isDark ? '已切換為深色模式' : '已切換為淺色模式');
+        }
+
+        function updateThemeIcons(isDark) {
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+            if (sun && moon) {
+                sun.classList.toggle('hidden', !isDark);
+                moon.classList.toggle('hidden', isDark);
+            }
+        }
+
+        // 高畫質圖片壓縮（優先原生讀取，讀失敗才用 heic2any 轉檔，避免卡死）
+        function drawFileToDataUrl(blobOrFile, maxWidth, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+                            if (width > maxWidth) {
+                                height = Math.round((height * maxWidth) / width);
+                                width = maxWidth;
+                            }
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, width, height);
+                            resolve(canvas.toDataURL('image/jpeg', quality));
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    img.onerror = () => reject(new Error('圖片解碼失敗'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('檔案讀取失敗'));
+                reader.readAsDataURL(blobOrFile);
+            });
+        }
+
+        async function compressImage(file, maxWidth = 1600, quality = 0.9) {
+            const fileName = (file.name || '').toLowerCase();
+            const isHeic = fileName.endsWith('.heic') || fileName.endsWith('.heif') || file.type === 'image/heic' || file.type === 'image/heif';
+
+            // 1. 先嘗試瀏覽器原生直接讀取（iPhone Safari 等可直接讀取，速度最快）
+            try {
+                return await drawFileToDataUrl(file, maxWidth, quality);
+            } catch (nativeErr) {
+                if (!isHeic) {
+                    showMessage('圖片讀取失敗，請確認檔案是否為有效圖片。');
+                    throw nativeErr;
+                }
+            }
+
+            // 2. 原生讀不出來且為 HEIC/HEIF 時，才呼叫 heic2any 轉檔
+            if (typeof heic2any === 'undefined') {
+                showMessage('HEIC 轉檔套件載入失敗，請改用 JPG/PNG 或用 iPhone Safari 上傳。');
+                throw new Error('heic2any 未載入');
+            }
+
+            try {
+                showMessage('偵測到 HEIC 格式，正在轉檔中（約需 3~10 秒）...');
+                const converted = await heic2any({
+                    blob: file,
+                    toType: 'image/jpeg',
+                    quality: 0.85
+                });
+                const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+                return await drawFileToDataUrl(jpegBlob, maxWidth, quality);
+            } catch (err) {
+                console.error('HEIC 轉檔失敗:', err);
+                showMessage('此 HEIC 照片無法在瀏覽器轉檔，請先截圖或轉存 JPG 再上傳。');
+                throw err;
+            }
+        }
+
+        // 切換右下角摺疊管理選單
+        function toggleAdminMenu() {
+            const menu = document.getElementById('admin-menu-panel');
+            if (!menu) return;
+            updateAdminEditCurrentBtn();
+            menu.classList.toggle('hidden');
+        }
+
+        // 切換首頁商品分類篩選
+        function setCategoryFilter(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(btn => {
+                const isActive = btn.dataset.cat === cat;
+                if (btn.dataset.cat === 'unlisted') {
+                    btn.className = isActive
+                        ? "cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-600 text-white shadow-sm whitespace-nowrap transition-colors"
+                        : "cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-300 dark:border-amber-700 whitespace-nowrap transition-colors";
+                } else {
+                    btn.className = isActive
+                        ? "cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-brand text-white shadow-sm whitespace-nowrap transition-colors"
+                        : "cat-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap transition-colors";
+                }
+            });
+            renderProductGrid();
+        }
+
+        // 切換「全新 / 二手」時同步更新標籤顏色
+        function handleConditionTypeChange(val) {
+            saveCurrentProductField('conditionType', val);
+            updateConditionStyle();
+        }
+
+        // 切換「上架中 / 已售完 / 未上架」庫存狀態
+        function handleStockStatusChange(val) {
+            saveCurrentProductField('stockStatus', val);
+            updateStockStatusUI();
+        }
+
+        // 編輯頁底部快捷鍵：一鍵切換「已售完 / 恢復為上架中」
+        function toggleQuickSoldStatus() {
+            const prod = getCurrentProduct();
+            if (!prod) return;
+            const nextStatus = (prod.stockStatus || 'active') === 'sold' ? 'active' : 'sold';
+            prod.stockStatus = nextStatus;
+            const selectEl = document.getElementById('input-stock-status');
+            if (selectEl) selectEl.value = nextStatus;
+            updateStockStatusUI();
+            showMessage(nextStatus === 'sold' ? '已標記為「已售完」' : '已恢復為「上架中」');
+        }
+
+        // 依商品庫存狀態更新內頁徽章、快捷按鈕與 LINE 按鈕文字
+        function updateStockStatusUI() {
+            const status = document.getElementById('input-stock-status')?.value || 'active';
+            const badge = document.getElementById('view-stock-badge');
+            const quickSoldText = document.getElementById('btn-quick-sold-text');
+            const lineCta = document.getElementById('btn-line-cta');
+            const lineCtaText = document.getElementById('btn-line-cta-text');
+
+            if (badge) {
+                if (status === 'sold') {
+                    badge.textContent = '已售完';
+                    badge.className = `view-only ${currentMode === 'view' ? '' : 'hidden'} text-xs font-bold px-2.5 py-0.5 rounded-md text-white bg-rose-600 shadow-sm`;
+                } else if (status === 'unlisted') {
+                    badge.textContent = '未上架（僅後台可見）';
+                    badge.className = `view-only ${currentMode === 'view' ? '' : 'hidden'} text-xs font-bold px-2.5 py-0.5 rounded-md text-white bg-amber-600 shadow-sm`;
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            if (quickSoldText) {
+                quickSoldText.textContent = status === 'sold' ? '恢復為上架中' : '標記為已售完';
+            }
+
+            if (lineCta && lineCtaText) {
+                if (status === 'sold') {
+                    lineCta.className = "w-full py-3.5 px-4 bg-slate-600 hover:bg-slate-700 text-white font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-base";
+                    lineCtaText.textContent = '此商品已售完・洽詢類似機況';
+                } else {
+                    lineCta.className = "w-full py-3.5 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white font-semibold rounded-xl transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 text-base";
+                    lineCtaText.textContent = '聯繫 LINE 官方客服';
+                }
+            }
+        }
+
+        // 依「全新 / 二手」更新商品內頁的單一標籤顏色與文字
+        function updateConditionStyle() {
+            const typeVal = document.getElementById('input-condition-type')?.value || 'used';
+            const viewBadgeEl = document.getElementById('view-condition-badge');
+            const viewCatEl = document.getElementById('view-category');
+            const catVal = document.getElementById('input-category')?.value || 'phone';
+            const isNew = typeVal === 'new';
+
+            if (viewCatEl) {
+                viewCatEl.textContent = CATEGORY_MAP[catVal] || '手機';
+            }
+            if (viewBadgeEl) {
+                viewBadgeEl.textContent = isNew ? '全新品' : '二手品';
+                viewBadgeEl.className = `view-only ${currentMode === 'view' ? '' : 'hidden'} text-xs font-bold px-2.5 py-0.5 rounded text-white ${isNew ? 'bg-emerald-600' : 'bg-brand'}`;
+            }
+        }
+
+        // 匯出最新資料檔 (data.json) 供上傳至 GitHub
+        function exportDataJson() {
+            const dataStr = JSON.stringify(products, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'data.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showMessage('已下載 data.json！上傳覆蓋到 GitHub 即可更新。');
+        }
+
+        // 主圖左右切換
+        function changeMainImage(step) {
+            const prod = getCurrentProduct();
+            if (!prod || prod.mainImages.length <= 1) return;
+            activeImageIndex = (activeImageIndex + step + prod.mainImages.length) % prod.mainImages.length;
+            renderThumbnails();
+            updateMainImage();
+        }
+
+        // 渲染首頁的多格商品牆
+        function renderProductGrid() {
+            const grid = document.getElementById('product-grid');
+            const countEl = document.getElementById('product-count');
+            const searchKeyword = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const sortType = document.getElementById('sort-select')?.value || 'default';
+            const adminContainer = document.getElementById('admin-floating-container');
+            const unlistedTab = document.getElementById('cat-tab-unlisted');
+            const isAdminUnlocked = Boolean(adminContainer && !adminContainer.classList.contains('hidden'));
+
+            // 強制同步「未上架」分頁顯示狀態，確保買家模式絕不出現
+            if (unlistedTab) {
+                unlistedTab.classList.toggle('hidden', !isAdminUnlocked);
+            }
+            if (!isAdminUnlocked && currentCategory === 'unlisted') {
+                currentCategory = 'all';
+            }
+
+            let displayList = products.filter(prod => {
+                const status = prod.stockStatus || 'active';
+
+                // 嚴格分離買家模式與後台：
+                // 正常買家模式下，無論點「全部 / 手機 / 平板 / 手錶 / 電腦 / 其他」，都 100% 隱藏未上架商品
+                if (!isAdminUnlocked && status === 'unlisted') {
+                    return false;
+                }
+
+                if (currentCategory === 'unlisted') {
+                    // 「未上架」分頁只有管理模式才能顯示
+                    if (!isAdminUnlocked || status !== 'unlisted') return false;
+                } else {
+                    const catMatch = currentCategory === 'all' || (prod.category || 'phone') === currentCategory;
+                    if (!catMatch) return false;
+                    // 就算在管理模式下，「全部」與各分類分頁也只顯示「上架中 / 已售完」，未上架商品統一收在「未上架」分頁
+                    if (status === 'unlisted') return false;
+                }
+
+                if (!searchKeyword) return true;
+                const condLabel = prod.conditionType === 'new' ? '全新品' : '二手品';
+                const statusLabel = status === 'sold' ? '已售完' : (status === 'unlisted' ? '未上架' : '上架中');
+                const haystack = `${prod.title} ${prod.model} ${prod.storage} ${prod.color} ${condLabel} ${statusLabel}`.toLowerCase();
+                return haystack.includes(searchKeyword);
+            });
+
+            if (sortType === 'price-asc') {
+                displayList.sort((a, b) => Number(a.price) - Number(b.price));
+            } else if (sortType === 'price-desc') {
+                displayList.sort((a, b) => Number(b.price) - Number(a.price));
+            }
+
+            if (countEl) countEl.textContent = displayList.length;
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            if (displayList.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">目前沒有符合條件的商品</div>`;
+                return;
+            }
+
+            displayList.forEach(prod => {
+                const coverImg = prod.mainImages && prod.mainImages.length > 0
+                    ? prod.mainImages[0]
+                    : "https://placehold.co/400x400/f1f5f9/94a3b8?text=尚未上傳照片";
+                const isNew = prod.conditionType === 'new';
+                const status = prod.stockStatus || 'active';
+                const isSold = status === 'sold';
+                const isUnlisted = status === 'unlisted';
+                const badgeColor = isNew ? 'bg-emerald-600' : 'bg-brand/90';
+                const badgeText = isNew ? '全新品' : '二手品';
+
+                const card = document.createElement('div');
+                card.className = "card-surface rounded-2xl hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col group";
+                card.onclick = () => openProductDetail(prod.id, 'view');
+
+                const statusOverlay = isSold
+                    ? `<div class="absolute inset-0 bg-slate-900/45 flex items-center justify-center backdrop-blur-[1px]">
+                           <span class="px-4 py-1.5 rounded-full bg-rose-600/95 text-white font-bold text-xs sm:text-sm shadow-lg tracking-wider">已售完</span>
+                       </div>`
+                    : (isUnlisted
+                        ? `<span class="absolute top-2 right-2 bg-amber-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md shadow-sm">未上架</span>`
+                        : '');
+
+                card.innerHTML = `
+                    <div class="relative aspect-square w-full bg-slate-50 dark:bg-slate-800/80 overflow-hidden">
+                        <img src="${coverImg}" alt="${prod.title}" class="w-full h-full object-cover ${isSold ? 'grayscale opacity-75' : ''} group-hover:scale-105 transition-transform duration-300">
+                        <span class="absolute top-2 left-2 ${badgeColor} text-white text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-md shadow-sm">${badgeText}</span>
+                        ${statusOverlay}
+                    </div>
+                    <div class="p-3 flex-1 flex flex-col justify-between space-y-2">
+                        <h3 class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">${prod.title}</h3>
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-[10px] bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 px-1.5 py-0.5 rounded">電池 ${prod.battery}</span>
+                                <span class="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">${prod.storage}</span>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <div class="text-brand font-bold tabular-nums">
+                                    <span class="text-xs font-medium opacity-80">NT$</span>
+                                    <span class="text-base sm:text-lg tracking-tight">${Number(prod.price).toLocaleString('zh-TW')}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 dark:text-slate-500">${(prod.location || '').split(' ')[0]}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 新增一筆商品草稿並進入編輯模式（未儲存前不會出現在首頁）
+        function addNewProduct() {
+            const menu = document.getElementById('admin-menu-panel');
+            if (menu) menu.classList.add('hidden');
+
+            const newId = Date.now();
+            draftProduct = {
+                id: newId,
+                category: currentCategory === 'all' || currentCategory === 'unlisted' ? 'phone' : currentCategory,
+                conditionType: "used",
+                stockStatus: "active",
+                title: "請輸入商品型號與標題 (例如：iPhone 15 128G 藍色)",
+                price: 15000,
+                battery: "95%",
+                cosmetic: "95新",
+                warranty: "已過保",
+                storage: "128GB",
+                color: "顏色",
+                model: "",
+                osVersion: "",
+                screen: "無刮傷、顯示正常",
+                body: "無明顯撞傷",
+                func: "功能全正常",
+                acc: "原廠盒裝",
+                location: "高雄市",
+                description: "請在此輸入機況說明與交易方式...",
+                mainImages: [],
+                detailBlocks: []
+            };
+            openProductDetail(newId, 'edit');
+            showMessage('已開啟新商品草稿，按下「儲存並返回首頁」才會上架！');
+        }
+
+        // 切換至商品詳細內頁
+        function openProductDetail(id, mode = 'view') {
+            const prod = (draftProduct && draftProduct.id === id)
+                ? draftProduct
+                : products.find(p => p.id === id);
+            if (!prod) return;
+
+            currentProductId = id;
+            activeImageIndex = 0;
+
+            document.getElementById('input-category').value = prod.category || 'phone';
+            document.getElementById('input-condition-type').value = prod.conditionType || 'used';
+            document.getElementById('input-stock-status').value = prod.stockStatus || 'active';
+            document.getElementById('input-title').value = prod.title || '';
+            document.getElementById('input-price').value = prod.price || 0;
+            document.getElementById('input-battery').value = prod.battery || '';
+            document.getElementById('input-cosmetic').value = prod.cosmetic || '';
+            document.getElementById('input-warranty').value = prod.warranty || '';
+            document.getElementById('input-storage').value = prod.storage || '';
+            document.getElementById('input-color').value = prod.color || '';
+            document.getElementById('spec-model').value = prod.model || '';
+            document.getElementById('spec-os').value = prod.osVersion || '';
+            document.getElementById('spec-screen').value = prod.screen || '';
+            document.getElementById('spec-body').value = prod.body || '';
+            document.getElementById('spec-func').value = prod.func || '';
+            document.getElementById('spec-acc').value = prod.acc || '';
+            document.getElementById('spec-location').value = prod.location || '';
+            document.getElementById('input-description').value = prod.description || '';
+
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-detail').classList.remove('hidden');
+            document.getElementById('btn-back-to-list').classList.remove('hidden');
+            document.getElementById('home-header-nav').classList.add('hidden');
+
+            const adminContainer = document.getElementById('admin-floating-container');
+            const isAdminUnlocked = Boolean(adminContainer && !adminContainer.classList.contains('hidden'));
+            const detailToggle = document.getElementById('detail-mode-toggle');
+            if (isAdminUnlocked) {
+                detailToggle.classList.remove('hidden');
+                detailToggle.classList.add('flex');
+            } else {
+                detailToggle.classList.add('hidden');
+                detailToggle.classList.remove('flex');
+            }
+
+            toggleMode(isAdminUnlocked ? mode : 'view');
+            renderThumbnails();
+            updateMainImage();
+            updateAdminEditCurrentBtn();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 返回賣場首頁（捨棄未儲存的草稿）
+        function goToHome() {
+            currentProductId = null;
+            draftProduct = null;
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-home').classList.remove('hidden');
+            document.getElementById('btn-back-to-list').classList.add('hidden');
+            document.getElementById('home-header-nav').classList.remove('hidden');
+            document.getElementById('detail-mode-toggle').classList.add('hidden');
+            document.getElementById('detail-mode-toggle').classList.remove('flex');
+            updateAdminEditCurrentBtn();
+            renderProductGrid();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 平滑捲動到首頁的「購買流程」或「常見問題」區塊
+        function scrollToSection(sectionId) {
+            const target = document.getElementById(sectionId);
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 取得當前正在瀏覽/編輯的商品物件
+        function getCurrentProduct() {
+            if (draftProduct && draftProduct.id === currentProductId) return draftProduct;
+            return products.find(p => p.id === currentProductId);
+        }
+
+        // 即時更新欄位
+        function saveCurrentProductField(field, value) {
+            const prod = getCurrentProduct();
+            if (!prod) return;
+            prod[field] = value;
+        }
+
+        // 點擊「儲存並返回首頁」
+        function saveAndPreview() {
+            if (draftProduct && draftProduct.id === currentProductId) {
+                products.unshift(draftProduct);
+                draftProduct = null;
+            }
+            showMessage('已儲存商品！記得點右下角「匯出資料檔」更新至 GitHub。');
+            goToHome();
+        }
+
+        // 刪除當前編輯中的商品並自動跳回主畫面
+        function deleteCurrentProduct() {
+            if (!currentProductId) return;
+            if (draftProduct && draftProduct.id === currentProductId) {
+                draftProduct = null;
+            } else {
+                products = products.filter(p => p.id !== currentProductId);
+            }
+            showMessage('已刪除此商品');
+            goToHome();
+        }
+
+        // 切換「編輯模式」與「買家預覽模式」
+        function toggleMode(mode) {
+            currentMode = mode;
+            const editBtn = document.getElementById('btn-mode-edit');
+            const viewBtn = document.getElementById('btn-mode-view');
+            const editBanner = document.getElementById('edit-banner');
+
+            if (mode === 'view') {
+                syncViewFields();
+                viewBtn.className = "px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1 whitespace-nowrap";
+                editBtn.className = "px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10 transition-all flex items-center gap-1 whitespace-nowrap";
+                editBanner.classList.add('hidden');
+                document.querySelectorAll('.edit-only, .edit-input').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.view-only').forEach(el => el.classList.remove('hidden'));
+            } else {
+                editBtn.className = "px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-500 text-white shadow-sm transition-all flex items-center gap-1 whitespace-nowrap";
+                viewBtn.className = "px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10 transition-all flex items-center gap-1 whitespace-nowrap";
+                editBanner.classList.remove('hidden');
+                document.querySelectorAll('.edit-only, .edit-input').forEach(el => el.classList.remove('hidden'));
+                document.querySelectorAll('.view-only').forEach(el => el.classList.add('hidden'));
+            }
+
+            updateConditionStyle();
+            updateStockStatusUI();
+            renderDetailBlocks();
+            updateMainImage();
+            safeCreateIcons();
+        }
+
+        function syncViewFields() {
+            const fields = [
+                { in: 'input-title', out: 'view-title' },
+                { in: 'input-price', out: 'view-price', format: (val) => Number(val).toLocaleString('zh-TW') },
+                { in: 'input-battery', out: 'view-battery' },
+                { in: 'input-cosmetic', out: 'view-cosmetic' },
+                { in: 'input-warranty', out: 'view-warranty' },
+                { in: 'input-storage', out: 'view-storage' },
+                { in: 'input-color', out: 'view-color' },
+                { in: 'spec-model', out: 'view-spec-model' },
+                { in: 'spec-os', out: 'view-spec-os' },
+                { in: 'spec-screen', out: 'view-spec-screen' },
+                { in: 'spec-body', out: 'view-spec-body' },
+                { in: 'spec-func', out: 'view-spec-func' },
+                { in: 'spec-acc', out: 'view-spec-acc' },
+                { in: 'spec-location', out: 'view-spec-location' },
+                { in: 'input-description', out: 'view-description' }
+            ];
+
+            fields.forEach(item => {
+                const inputEl = document.getElementById(item.in);
+                const viewEl = document.getElementById(item.out);
+                if (inputEl && viewEl) {
+                    const value = inputEl.value;
+                    viewEl.textContent = item.format ? item.format(value) : value;
+                }
+            });
+        }
+
+        async function handleMainImagesUpload(event) {
+            const prod = getCurrentProduct();
+            if (!prod) return;
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            if (prod.mainImages.length + files.length > 8) {
+                showMessage('主商品圖最多只能上傳 8 張喔！');
+                return;
+            }
+
+            showMessage('正在處理並上傳高畫質圖片（HEIC 將自動轉檔）...');
+            for (const file of files) {
+                try {
+                    const compressed = await compressImage(file);
+                    prod.mainImages.push(compressed);
+                    activeImageIndex = prod.mainImages.length - 1;
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+            renderThumbnails();
+            updateMainImage();
+            event.target.value = '';
+        }
+
+        function renderThumbnails() {
+            const prod = getCurrentProduct();
+            if (!prod) return;
+            const container = document.getElementById('thumbnail-list');
+            const uploadLabel = container.querySelector('label');
+            container.innerHTML = '';
+
+            prod.mainImages.forEach((imgSrc, index) => {
+                const thumbDiv = document.createElement('div');
+                thumbDiv.className = `flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${index === activeImageIndex ? 'border-brand shadow-sm' : 'border-slate-200 hover:border-slate-400'}`;
+                thumbDiv.onclick = () => {
+                    activeImageIndex = index;
+                    renderThumbnails();
+                    updateMainImage();
+                };
+
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.className = 'w-full h-full object-cover';
+                thumbDiv.appendChild(img);
+                container.appendChild(thumbDiv);
+            });
+
+            if (uploadLabel) container.appendChild(uploadLabel);
+        }
+
+        function updateMainImage() {
+            const prod = getCurrentProduct();
+            const mainImg = document.getElementById('main-image');
+            const deleteBtn = document.getElementById('btn-delete-current-img');
+            const prevBtn = document.getElementById('btn-prev-img');
+            const nextBtn = document.getElementById('btn-next-img');
+
+            if (!prod || prod.mainImages.length === 0) {
+                mainImg.src = "https://placehold.co/600x600/f3f4f6/9ca3af?text=請上傳商品主圖";
+                deleteBtn.classList.add('hidden');
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+            } else {
+                mainImg.src = prod.mainImages[activeImageIndex];
+                if (currentMode === 'edit') deleteBtn.classList.remove('hidden');
+                else deleteBtn.classList.add('hidden');
+
+                if (prod.mainImages.length > 1) {
+                    prevBtn.classList.remove('hidden');
+                    nextBtn.classList.remove('hidden');
+                } else {
+                    prevBtn.classList.add('hidden');
+                    nextBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        function deleteCurrentImage() {
+            const prod = getCurrentProduct();
+            if (!prod || prod.mainImages.length === 0) return;
+            prod.mainImages.splice(activeImageIndex, 1);
+            if (activeImageIndex >= prod.mainImages.length) {
+                activeImageIndex = Math.max(0, prod.mainImages.length - 1);
+            }
+            renderThumbnails();
+            updateMainImage();
+            showMessage('已移除圖片');
+        }
+
+        async function handleDetailImagesUpload(event) {
+            const prod = getCurrentProduct();
+            if (!prod) return;
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            showMessage('正在處理並上傳高畫質機況細節圖（HEIC 將自動轉檔）...');
+            for (const file of files) {
+                try {
+                    const compressed = await compressImage(file, 1600, 0.9);
+                    prod.detailBlocks.push({
+                        id: Date.now() + Math.random(),
+                        image: compressed,
+                        caption: ''
+                    });
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+            renderDetailBlocks();
+            event.target.value = '';
+            showMessage('已新增高畫質機況實拍圖！');
+        }
+
+        function renderDetailBlocks() {
+            const prod = getCurrentProduct();
+            const container = document.getElementById('detail-images-container');
+            container.innerHTML = '';
+            if (!prod) return;
+
+            prod.detailBlocks.forEach((block, index) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/50 shadow-sm';
+
+                const imgWrapper = document.createElement('div');
+                imgWrapper.className = 'relative bg-white dark:bg-slate-900 flex justify-center group cursor-zoom-in';
+                const img = document.createElement('img');
+                img.src = block.image;
+                img.className = 'max-w-full max-h-[600px] object-contain transition-transform duration-300 group-hover:scale-[1.01]';
+                img.onclick = () => {
+                    if (currentMode === 'view') {
+                        openDetailImageLightbox(index);
+                    }
+                };
+                imgWrapper.appendChild(img);
+
+                if (currentMode === 'edit') {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'absolute top-3 right-3 bg-black/60 hover:bg-red-600 text-white p-2 rounded-full transition-colors';
+                    delBtn.title = '刪除此張說明圖';
+                    delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        prod.detailBlocks.splice(index, 1);
+                        renderDetailBlocks();
+                    };
+                    imgWrapper.appendChild(delBtn);
+                }
+
+                const captionWrapper = document.createElement('div');
+                captionWrapper.className = 'p-3 sm:p-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
+
+                if (currentMode === 'edit') {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = block.caption;
+                    input.placeholder = '點擊輸入這張照片的機況說明（例如：右上角邊框無傷、鏡頭無入塵）...';
+                    input.className = 'w-full text-sm text-slate-700 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all';
+                    input.oninput = (e) => {
+                        prod.detailBlocks[index].caption = e.target.value;
+                    };
+                    captionWrapper.appendChild(input);
+                } else {
+                    if (block.caption && block.caption.trim() !== '') {
+                        const p = document.createElement('p');
+                        p.className = 'text-sm sm:text-base text-slate-700 dark:text-slate-200 text-center font-medium';
+                        p.textContent = block.caption;
+                        captionWrapper.appendChild(p);
+                    } else {
+                        captionWrapper.classList.add('hidden');
+                    }
+                }
+
+                wrapper.appendChild(imgWrapper);
+                wrapper.appendChild(captionWrapper);
+                container.appendChild(wrapper);
+            });
+
+            safeCreateIcons();
+        }
+
+        // 蝦皮風圖片放大燈箱邏輯
+        let lightboxList = [];
+        let lightboxIndex = 0;
+
+        function openMainImageLightbox() {
+            const prod = getCurrentProduct();
+            if (!prod || currentMode !== 'view' || !prod.mainImages || prod.mainImages.length === 0) return;
+            lightboxList = prod.mainImages.map(src => ({ src, caption: '' }));
+            lightboxIndex = activeImageIndex;
+            renderLightbox();
+        }
+
+        function openDetailImageLightbox(detailIdx) {
+            const prod = getCurrentProduct();
+            if (!prod || currentMode !== 'view' || !prod.detailBlocks || prod.detailBlocks.length === 0) return;
+            lightboxList = prod.detailBlocks.map(b => ({ src: b.image, caption: b.caption || '' }));
+            lightboxIndex = detailIdx;
+            renderLightbox();
+        }
+
+        function renderLightbox() {
+            const modal = document.getElementById('image-lightbox');
+            const img = document.getElementById('lightbox-img');
+            const counter = document.getElementById('lightbox-counter');
+            const caption = document.getElementById('lightbox-caption');
+            const prevBtn = document.getElementById('lightbox-prev');
+            const nextBtn = document.getElementById('lightbox-next');
+            if (!modal || !img || lightboxList.length === 0) return;
+
+            const item = lightboxList[lightboxIndex];
+            img.src = item.src;
+            counter.textContent = `${lightboxIndex + 1} / ${lightboxList.length}`;
+            if (item.caption && item.caption.trim() !== '') {
+                caption.textContent = item.caption;
+                caption.classList.remove('hidden');
+            } else {
+                caption.classList.add('hidden');
+            }
+
+            if (lightboxList.length > 1) {
+                prevBtn.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+            } else {
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            safeCreateIcons();
+        }
+
+        function navigateLightbox(step) {
+            if (lightboxList.length <= 1) return;
+            lightboxIndex = (lightboxIndex + step + lightboxList.length) % lightboxList.length;
+            renderLightbox();
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('image-lightbox');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // 鍵盤左右鍵切換與 ESC 關閉燈箱
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('image-lightbox');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') navigateLightbox(-1);
+            if (e.key === 'ArrowRight') navigateLightbox(1);
+        });
+
+        let toastTimeout;
+        function showMessage(text) {
+            const toast = document.getElementById('toast-message');
+            if (!toast) return;
+            toast.textContent = text;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // 開啟 / 關閉 服務條款與隱私權政策彈窗
+        let adminUnlockClicks = 0;
+        let adminUnlockTimer = null;
+
+        function handleSecretAdminTrigger() {
+            adminUnlockClicks++;
+            clearTimeout(adminUnlockTimer);
+            adminUnlockTimer = setTimeout(() => {
+                adminUnlockClicks = 0;
+            }, 1500);
+
+            if (adminUnlockClicks >= 3) {
+                adminUnlockClicks = 0;
+                const adminContainer = document.getElementById('admin-floating-container');
+                const menuPanel = document.getElementById('admin-menu-panel');
+                const unlistedTab = document.getElementById('cat-tab-unlisted');
+                if (adminContainer) {
+                    const isHidden = adminContainer.classList.contains('hidden');
+                    if (isHidden) {
+                        adminContainer.classList.remove('hidden');
+                        if (unlistedTab) unlistedTab.classList.remove('hidden');
+                        showMessage('已開啟賣場管理模式（右下角齒輪與「未上架」分頁已顯示）');
+                    } else {
+                        adminContainer.classList.add('hidden');
+                        if (menuPanel) menuPanel.classList.add('hidden');
+                        if (unlistedTab) unlistedTab.classList.add('hidden');
+                        // 恢復正常模式時：若正在看「未上架」分頁，自動切回「全部」
+                        if (currentCategory === 'unlisted') {
+                            currentCategory = 'all';
+                            setCategoryFilter('all');
+                        }
+                        showMessage('已恢復正常模式（已隱藏管理按鈕與未上架商品）');
+                    }
+                    renderProductGrid();
+                }
+                closeLegalModal();
+            }
+        }
+
+        function openLegalModal(type) {
+            const modal = document.getElementById('legal-modal');
+            const titleEl = document.getElementById('legal-modal-title');
+            const bodyEl = document.getElementById('legal-modal-body');
+            if (!modal || !titleEl || !bodyEl) return;
+
+            adminUnlockClicks = 0;
+            bodyEl.className = 'p-5 overflow-y-auto text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-4';
+
+            const renderLegalItem = (num, heading, content, isSecret = false) => `
+                <div class="flex items-start gap-3 ${isSecret ? 'select-none cursor-default' : ''}" ${isSecret ? 'onclick="handleSecretAdminTrigger()"' : ''}>
+                    <div class="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 shadow-sm">${num}</div>
+                    <div class="space-y-1 flex-1">
+                        <h4 class="font-semibold text-slate-900 dark:text-white text-sm">${heading}</h4>
+                        <p class="text-slate-600 dark:text-slate-300 leading-relaxed">${content}</p>
+                    </div>
+                </div>
+            `;
+
+            if (type === 'terms') {
+                titleEl.textContent = '服務條款';
+                bodyEl.innerHTML = [
+                    renderLegalItem(1, '商品資訊與庫存', '本系統展示之手機與 3C 商品皆以實際庫存為準，下單或預約前請透過官方 LINE 客服確認現貨狀態。價格與機況說明若有誤植，本店保留最終確認權利。'),
+                    renderLegalItem(2, '驗機與交易方式', '高雄地區提供預約面交驗機，請買家於現場確認外觀、螢幕、電池健康度及各項功能。寄送訂單將於出貨前提供實機檢測與包裝紀錄。'),
+                    renderLegalItem(3, '保固說明', '全新品享有原廠一年保固；二手品依商品頁面標示提供店家保固或原廠剩餘保固。人為摔傷、進水受潮、自行拆修或螢幕自然老化等不在保固範圍內。'),
+                    renderLegalItem(4, '退換貨政策', '二手商品為單一機況商品，售出後除保固期內非人為功能異常可依保固流程處理外，恕不接受因主觀外觀認知差異或個人因素之退換貨。')
+                ].join('');
+            } else {
+                titleEl.textContent = '隱私權政策';
+                bodyEl.innerHTML = [
+                    renderLegalItem(1, '資料蒐集範圍', '本展示網站不強制要求註冊會員，亦不會在背景主動蒐集您的個人機密資料。僅於您主動透過 LINE 官方客服聯繫預約、面交或寄送時，才會使用您提供的聯絡資訊。'),
+                    renderLegalItem(2, '資料使用目的', '您提供的姓名、電話、寄送地址等資訊，僅用於訂單確認、商品寄送、售後保固與客服聯繫，絕不會出售或提供給無關之第三方。'),
+                    renderLegalItem(3, '資料安全保護', '本店妥善保管交易聯繫紀錄，採用適當的保護措施防止個人資料外洩、遺失或遭未經授權之存取。'),
+                    renderLegalItem(4, '政策修訂與聯繫', '本店保留隨時修訂本隱私權政策之權利，修訂後之內容將直接公告於本網站。若您對個人資料使用有任何疑問，歡迎透過網站內的官方 LINE 客服與我們聯繫。', true)
+                ].join('');
+            }
+            modal.classList.remove('hidden');
+            safeCreateIcons();
+        }
+
+        function closeLegalModal() {
+            const modal = document.getElementById('legal-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // 關閉進入網頁時的測試警語大彈窗
+        function closeTestNoticeModal() {
+            const modal = document.getElementById('test-notice-modal');
+            if (modal) modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+    </script>
+</body>
+</html>
